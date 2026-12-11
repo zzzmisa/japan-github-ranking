@@ -10,6 +10,9 @@
     "deploy-prod": "npm run zip && ibmcloud fn action update japanGithubRankingAction action.zip --param-file paramsProd.json --kind nodejs:16 --timeout 600000"
   },
   "author": "zzzmisa",
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
     "@octokit/app": "^13.1.2"
   },
