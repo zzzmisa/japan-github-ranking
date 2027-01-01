@@ -4,65 +4,34 @@
 
 [日本語しか読みたくない人ための GitHub ランキング - zzzmisa's blog](https://blog.zzzmisa.com/japan-github-ranking/)
 
-## 動かし方
+## 日次更新
 
-### params
+[GitHub Actions](.github/workflows/japan-github-ranking.yml) が毎日 00:00 UTC に Node.js 22 で `npm start` を実行します。手動起動も同じ処理です。[start.js](start.js) は環境変数 `PARAMS` から JSON を読み、[main.js](main.js) が出力先の README とランキングの JSON を GitHub 上で更新します。
 
-`params.json.sample`の中身を自分の環境変数に書き変えて、ファイル名を`params.json`にしておく。
+### 外部に書き込まず確認する
 
-```
-{
-  "octokitInfo": {
-    "appId": "140258",
-    "privateKey": "-----BEGIN RSA PRIVATE KEY-----\nMI...Arc=\n-----END RSA PRIVATE KEY-----\n",
-    "oauth": {
-      "clientId": "Iv1.129...",
-      "clientSecret": "fc6..."
-    },
-    "installationId": "33617850"
-  },
-  "output_repogitory_owner": "zzzmisa",
-  "output_repository_name": "japan-github-ranking"
-}
+```sh
+node --check start.js
+node --check main.js
 ```
 
-GitHub App を作成し、出力先のレポジトリにインストールしておく。GitHub App には、Contents の Write 権限をつけておく。GitHub App や Installation の設定画面で確認した値を、`octokitInfo`のパラメーターに設定する。
+この確認は構文のみです。実際の更新を伴う動作確認では、想定した検証用リポジトリと GitHub App の権限を先に確認してください。
 
-`octokitInfo.privateKey`は、 1 行形式に変えて設定する。
+### 設定ファイル
 
-```
-% awk 'NF {sub(/\r/, ""); printf "%s\\n",$0;}' japan-github-ranking-app.2023-xx-xx.private-key.pem > output.txt
-```
+Actions ではリポジトリのシークレット `PARAMS` を使います。ローカルで実際に更新する場合は、[設定のひな形](params.json.sample) を参考に Git 管理外の `params.json` を作成してください。認証情報はログやコミットに残さないでください。
 
-`output_repository_name`に設定する出力先のレポジトリは、予め作成しておく。
+更新先のリポジトリをあらかじめ作成し、対象の GitHub App をインストールします。更新には Contents の書き込み権限が必要です。出力先の所有者キーは既存実装の綴りどおり `output_repogitory_owner` です。
 
-### コマンド
+### 出力先を実際に更新する場合
 
-```
-# install dependencies
-npm install
-
-# 手動で実行
-npm run start
-
-# IBM Cloud Functionsへのデプロイ
-npm run deploy
+```sh
+npm ci
+PARAMS="$(cat params.json)" npm start
 ```
 
-デプロイの前には IBM Cloud にログインし、デプロイ先のターゲットを選んでおく。  
-cf. https://cloud.ibm.com/functions/learn/cli
+`params.json` は自動で読み込まれません。上の例は実行するコマンドだけに環境変数を渡します。
 
-```
-# コマンド例:
-% ibmcloud login -a cloud.ibm.com
-% ibmcloud target -g Default
-% ibmcloud target --cf
-% ibmcloud fn namespace target app2
-```
+## 旧 IBM Cloud Functions 用の設定
 
-動作確認に使っている IBM Cloud CLI のバージョン:
-
-```
-% ibmcloud -v
-ibmcloud version 2.14.0+fd1bfc6-2023-01-24T22:26:21+00:00
-```
+`package.json` の `deploy` と `deploy-prod` は旧環境用です。Node.js 16 を指定しており、現在の `engines.node`（18 以上）を満たしません。日次更新には使いません。
